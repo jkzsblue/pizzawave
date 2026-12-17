@@ -1,3 +1,4 @@
+import { finds } from "./night.js";
 import * as T from "./three.module.min.js";
 const { sin, cos, abs, round, sign } = Math;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -96,6 +97,98 @@ function glow(parent, x, y, z, c, size) {
   s.position.set(x, y, z);
   s.scale.setScalar(size);
 }
+function park(base, rand) {
+  block(base, 0, 0.12, 0, 35, 0.08, 35, "#163337");
+  for (let d of [0, 1]) {
+    let path = group(base, 0, 0, 0, (d * Math.PI) / 2);
+    block(path, 0, 0.17, 0, 3.7, 0.02, 35, "#645265");
+    for (let i of [-14, -7, 7, 14]) {
+      let side = sign(i) * 2.25;
+      block(path, side, 1.52, i, 0.12, 3, 0.12, "#16142b");
+      block(path, side, 3, i, 0.42, 0.6, 0.42, "#ffe7a7");
+      block(path, side, 3.35, i, 0.56, 0.1, 0.56, "#110f24");
+      glow(path, side, 3, i, "#ff9e40", 5);
+      block(path, -side, 0.52, i, 0.65, 0.16, 2.6, "#b67455");
+      for (let j of [-1, 1])
+        block(path, -side, 0.3, i + j, 0.5, 0.55, 0.15, "#231a31");
+    }
+    for (let s of [1, -1]) {
+      let gate = group(path, 0, 0, 16 * s, s === 1 ? 0 : Math.PI);
+      for (let u of [-2.2, 2.2]) block(gate, u, 2, 0, 0.2, 4, 0.2, "#231d32");
+      signboard(gate, 0, 3.85, 0, 5, 1, "LANTERN PARK", "#40e9ae");
+    }
+  }
+  for (let i of [-15, -10, -5, 5, 10, 15])
+    for (let j of [-15, -10, -5, 5, 10, 15]) {
+      let h = 4 + rand() * 6,
+        x = i + rand() - 0.5,
+        z = j + rand() - 0.5;
+      if (i === -5 && j === -10) continue;
+      block(base, x, h * 0.3, z, 0.54, h * 0.6, 0.54, "#342035");
+      for (let n = 0; n < 3; n++) {
+        let width = 4.2 - n * 0.94;
+        let crown = block(
+          base,
+          x,
+          h * (0.55 + 0.18 * n),
+          z,
+          width,
+          h * 0.34,
+          width,
+          ["#123c42", "#175653", "#247260"][n],
+        );
+        crown.rotation.y = rand();
+      }
+      for (let j = 0; j < 6; j++)
+        block(
+          base,
+          x + rand() * 4 - 2,
+          0.26,
+          z + rand() * 4 - 2,
+          0.15,
+          0.26 + rand() * 0.31,
+          0.14,
+          j === 1 ? "#ffaa72" : "#287568",
+        );
+    }
+  // Tony and his flute
+  block(base, 0, 1.25, -1, 0.65, 1, 0.4, "#317d85");
+  block(base, 0, 2, -1, 0.55, 0.58, 0.51, "#b16a48");
+  block(base, 0, 2.27, -1, 0.58, 0.24, 0.56, "#201522");
+  block(base, 0, 1.82, -1.23, 0.62, 0.85, 0.15, "#201522");
+  for (let s of [-1, 1]) {
+    block(base, s * 0.17, 0.52, -1, 0.27, 0.8, 0.32, "#272343");
+    block(base, s * 0.39, 1.4, -0.8, 0.17, 0.56, 0.24, "#b16a48");
+    block(base, s * 0.12, 2, -0.731, 0.06, 0.06, 0.03, "#150e22");
+  }
+  block(base, 0.41, 1.88, -0.62, 1.14, 0.09, 0.09, "#e6a756").rotation.z =
+    -0.22;
+}
+function zombie(scene, i) {
+  let g = group(scene);
+  let cloth = ["#704466", "#45507a", "#52314a"][i % 3];
+  block(g, 0, 1, 0, 0.65, 0.86, 0.36, cloth);
+  block(g, 0, 1.7, 0, 0.55, 0.59, 0.53, "#79a389");
+  block(g, 0, 1.97, 0, 0.59, 0.17, 0.54, "#24243b");
+  block(g, 0, 1.57, 0.27, 0.29, 0.12, 0.05, "#19112a");
+  for (let s of [-1, 1]) {
+    block(g, s * 0.15, 1.8, 0.28, 0.09, 0.07, 0.06, "#ff583b");
+    block(g, s * 0.36, 1.27, 0.34, 0.2, 0.23, 0.85, "#79a389");
+    block(g, s * 0.19, 0.35, s * 0.12, 0.23, 0.72, 0.32, "#29243c");
+  }
+  batch(g);
+  return g;
+}
+function loot(scene, [x, z], i) {
+  let g = group(scene),
+    c = ["#ffa847", "#6dffc6", "#9ecbea", "#f9f9fa", "#c56aff"][i];
+  block(g, 0, 0, 0, 0.68, 0.43, 0.12, c);
+  block(g, 0, 0, 0.07, 0.43, 0.2, 0.03, "#170f2c");
+  glow(g, 0, 0, 0, c, 2);
+  batch(g);
+  g.position.set(x, 1, z);
+  return g;
+}
 function city(scene) {
   let blocks = [];
   let seed = 88;
@@ -149,6 +242,10 @@ function city(scene) {
     for (let z of [-72, -24, 24, 72]) {
       let base = group(scene, x, 0, z);
       blocks.push(base);
+      if (x === -24 && z === -72) {
+        park(base, rand);
+        continue;
+      }
       block(base, 0, 0.06, 0, 35, 0.12, 35, "#34304b");
       for (let a = 0; a < 4; a++) {
         let side = group(base, 0, 0, 0, (a * Math.PI) / 2);
@@ -173,9 +270,39 @@ function city(scene) {
             label = "MOI BOI";
             color = "#ffb020";
           }
-          if (!j && a === 3 && x === 24 && z === -24) label = "OLIVE APTS";
+          if (special) {
+            for (let e = -9; e <= 9; e++)
+              block(
+                side,
+                e * 0.48,
+                2.96,
+                15.95,
+                0.48,
+                0.37,
+                0.32,
+                e % 2 ? "#ff526c" : "#ffcd88",
+              );
+          }
+          if (!j && a === 3 && x === 24 && z === -24) {
+            label = "OLIVE APTS";
+            for (let n = 0; n < 11; n++)
+              block(
+                side,
+                -2.7,
+                0.24 + n * 0.145,
+                15.6,
+                1.14,
+                0.13,
+                1.12,
+                n % 2 ? "#d59754" : "#b76846",
+              );
+          }
           if (!j && a === 1 && x === 24 && z === -72) label = "CLUB 12";
           if (!j && a === 3 && x === -24 && z === -24) label = "THE KEEP";
+          if (!j && a === 3 && x === 24 && z === 72) {
+            label = "HOME";
+            color = "#ffc165";
+          }
           let store = group(side, j, 0, 14.56);
           if (label === "MOI BOI")
             signboard(store, 0, 5.2, 0.22, 8, 0.9, "CHICKEN SANDWICHES", color);
@@ -341,6 +468,28 @@ function vehicle(scene, id) {
     "#35cfff",
   );
   batch(body);
+  const turbo = group(body),
+    kit = group(body),
+    neon = group(body),
+    scan = group(body);
+  for (let side of [-1, 1]) {
+    block(turbo, 0.72 * side, 0.39, 2.44, 0.26, 0.18, 0.23, "#8b9bbc");
+    block(turbo, 0.72 * side, 0.39, 2.57, 0.19, 0.12, 0.03, "#ff9f58");
+    block(kit, side, 0.51, 0, 0.22, 0.16, 4.1, "#292740");
+    block(kit, 0.73 * side, 2.29, 2.03, 0.09, 0.21, 0.1, trim);
+    glow(neon, side, 0.18, 1.8, "#00ffff", 3);
+    block(neon, side, 0.32, 0, 0.18, 0.08, 4.2, "#3bfff2");
+  }
+  block(neon, 0, 2.22, 2.25, 1.99, 0.065, 0.05, "#57fffc");
+  block(kit, 0, 2.41, 2.12, 2.21, 0.1, 0.47, trim);
+  block(scan, 0.78, 2.74, 1.4, 0.05, 1.1, 0.05, trim);
+  glow(scan, 0.78, 3.3, 1.4, "#ffbd43", 0.7);
+  g.userData.mods = [turbo, kit, neon, scan];
+  g.userData.mods.forEach((m) => {
+    batch(m);
+    m.visible = false;
+  });
+
   if (id === 1) body.scale.set(0.94, 0.88, 0.9);
   return g;
 }
@@ -475,7 +624,111 @@ export function create(container) {
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.scale.set(2.35, 4.75, 1);
+  const items = finds.map((f) => loot(scene, f, finds.indexOf(f)));
+  const horde = Array.from({ length: 12 }, (_, i) => ({
+    model: zombie(scene, i),
+    x: 0,
+    z: 0,
+    down: false,
+  }));
+  let lull = 0,
+    cooldown = 0,
+    stun = 0;
+  const wave = mesh(
+    scene,
+    new T.RingGeometry(0.96, 1, 48),
+    new T.MeshBasicMaterial({
+      color: "#7bfff3",
+      side: T.DoubleSide,
+      transparent: true,
+    }),
+    0,
+    0.33,
+    0,
+  );
+  wave.rotation.x = -Math.PI / 2;
+  const bolt = mesh(
+    scene,
+    cube,
+    new T.MeshBasicMaterial({ color: "#ffd78f" }),
+    0,
+    1,
+    0,
+  );
+  let pulse = 0,
+    shot = 0;
+  function spawn() {
+    horde.forEach((m, i) => {
+      m.x = -24 + sin(i * 2.4) * (7 + (i % 4) * 2);
+      m.z = -72 + cos(i * 2.4) * (7 + (i % 4) * 2);
+      m.down = false;
+    });
+    lull = cooldown = pulse = shot = stun = 0;
+  }
+  function fire(type) {
+    if (cooldown > 0) return null;
+    const p = state.player;
+    let n = 0,
+      range = type === 4 ? 21 : 11,
+      nearest = null;
+    for (let m of horde) {
+      if (m.down || state.quiet) continue;
+      let x = m.x - p.x,
+        z = m.z - p.z,
+        d = Math.hypot(x, z);
+      if (d > range) continue;
+      if (type === 4) {
+        if (x * sin(p.a) - z * cos(p.a) > 0.8 * d) {
+          nearest = m;
+          range = d;
+        }
+      } else {
+        m.down = true;
+        n++;
+      }
+    }
+    if (type === 4) {
+      if (nearest) {
+        nearest.down = true;
+        n = 1;
+      }
+      let a = nearest ? Math.atan2(nearest.x - p.x, p.z - nearest.z) : p.a;
+      bolt.position.set(
+        p.x + range * 0.5 * sin(a),
+        1.3,
+        p.z - range * 0.5 * cos(a),
+      );
+      bolt.scale.set(0.11, 0.11, range);
+      bolt.rotation.y = -a;
+      shot = 0.22;
+    } else {
+      wave.position.set(p.x, 0.43, p.z);
+      pulse = 0.7;
+    }
+    cooldown = type === 4 ? 0.4 : 1.4;
+    return n;
+  }
+  function shuffle(dt) {
+    cooldown = Math.max(0, cooldown - dt);
+    stun -= dt;
+    lull -= dt;
+    shot -= dt;
+    pulse -= dt;
+    let p = state.player;
+    for (let m of horde) {
+      if (m.down || state.quiet) continue;
+      let dx = p.x - m.x,
+        dz = p.z - m.z,
+        d = Math.hypot(dx, dz);
+      if (lull > 0) continue;
+      if (d < 14 && d > 1.2) {
+        m.x = clamp(m.x + (dx / d) * dt * 1.1, -40, -8);
+        m.z = clamp(m.z + (dz / d) * dt * 1.1, -88, -56);
+      } else if (d <= 1.2 && !state.driving) stun = 0.45;
+    }
+  }
   function reset(i) {
+    spawn();
     id = i;
     speed = 0;
     sprint = null;
@@ -513,6 +766,7 @@ export function create(container) {
     state.driving = true;
   }
   function valid(p, r) {
+    if (r > 6 && abs(p.x + 24) < 18 && abs(p.z + 72) < 18) return true;
     return (
       abs(p.x) < 102 &&
       abs(p.z) < 102 &&
@@ -525,6 +779,9 @@ export function create(container) {
   function move(dt, k) {
     let p = state.player,
       drive = state.driving;
+    shuffle(dt);
+    const boost = state.parts.includes(0),
+      kit = state.parts.includes(1);
     let gas =
       Number(!!(k.KeyW || k.ArrowUp)) - Number(!!(k.KeyS || k.ArrowDown));
     let turn =
@@ -532,12 +789,12 @@ export function create(container) {
     speed = drive
       ? speed +
         clamp(
-          (k.Space ? 0 : gas > 0 ? 17 : gas * 8) - speed,
-          -dt * (k.Space ? 35 : 14),
-          dt * (speed < 0 ? 16 : 8),
+          (k.Space ? 0 : gas > 0 ? (boost ? 24 : 17) : gas * 8) - speed,
+          -dt * (k.Space ? (kit ? 55 : 35) : 14),
+          dt * (speed < 0 ? 16 : boost ? 13 : 8),
         )
-      : gas * 4.6;
-    p.a += turn * dt * (drive ? 1.64 : 2.6);
+      : gas * (stun > 0 ? 2.9 : 4.6);
+    p.a += turn * dt * (drive ? (kit ? 2.05 : 1.64) : 2.6);
     let v = dt * speed,
       r = drive ? 5.45 : 9;
     let x = p.x + v * sin(p.a),
@@ -559,6 +816,24 @@ export function create(container) {
     let { car: c, player: p, driving, carry } = state;
     let car = cars[id],
       human = people[id];
+    items.forEach((o, i) => {
+      o.visible = !state.found.has(i);
+      o.rotation.y = time * 2;
+      o.position.y = 1.32 + sin(time * 3) * 0.16;
+    });
+    horde.forEach(({ model: m, x, z, down }, i) => {
+      m.visible = !down && !state.quiet;
+      m.position.set(x, 0.18 + 0.05 * sin(time * 4 + i), z);
+      m.rotation.y = Math.atan2(p.x - x, p.z - z);
+      m.rotation.z = lull > 0 ? 1.48 : sin(time * 3 + i) * 0.1;
+    });
+    wave.visible = pulse > 0;
+    wave.scale.setScalar(11 * (1 - pulse / 0.7));
+    wave.material.opacity = pulse / 0.7;
+    bolt.visible = shot > 0;
+    car.userData.mods.forEach(
+      (mod, i) => (mod.visible = state.parts.includes(i)),
+    );
     shadow.position.set(c.x, 0.04, c.z);
     shadow.rotation.z = -c.a;
     if (t?.[2] === "Tyler" && p.z < 1 && sprint === null) sprint = time;
@@ -614,7 +889,12 @@ export function create(container) {
   }
   return {
     state,
-    moving: () => speed !== 0,
+    lullaby() {
+      lull = 10;
+      stun = 0;
+    },
+    fire,
+    moving: () => speed !== 0 || pulse > 0 || shot > 0,
     reset,
     toggle,
     recover,

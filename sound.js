@@ -66,3 +66,15 @@ function schedule() {
     beat++;
   }
 }
+export function chime(n, delay = 0) {
+  if (!ctx) return;
+  const t = ctx.currentTime + delay;
+  if (!n) {
+    note(34, t, 2, 0.17, "triangle");
+    note(35, t, 2, 0.15);
+    return;
+  }
+  const pitch = [0, 69, 72, 76][n];
+  note(pitch, t, 0.85, 0.16);
+  note(pitch + 12, t, 0.55, 0.028);
+}

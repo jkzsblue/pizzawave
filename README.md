@@ -1,32 +1,38 @@
 # Pizza Wave
 
-A short neon night drive through a fictional city. Choose Malcolm or Josh, take three orders from Chase, and find out what Tyler is counting. Stay after the shift for a free drive.
+[Play on GitHub Pages](https://jkzsblue.github.io/pizzawave/) in a desktop browser with WebGL 2 and a keyboard.
 
-## Play
+Drive as Malcolm or Josh. Deliver three pizzas, investigate a public-access broadcast in Lantern Park, return to Chase and head home to Winston or Clem. Keep exploring after the shift. There is no failure timer.
 
-Use a desktop browser with WebGL 2 and a keyboard. Select **Start Shift** and a driver. The cyan arrow is you, the pink dot is your destination, and the white dot marks your parked car.
+## Controls
 
 | Key | Action |
 | --- | --- |
 | WASD or arrows | Move forward, reverse and turn |
 | Space | Brake |
 | F | Exit or reenter the car |
-| E near the car | Take a pizza |
-| E near the pink marker | Hand over the order or talk to Chase |
+| E | Take a pizza by the car, deliver at a door, inspect a curio or meet a character |
 | Enter or click | Advance dialogue |
-| Esc | Pause, resume or end the shift |
+| G | Garage and gear shop |
+| H | Toggle a detour home |
+| J | Fire the slice launcher at a zombie ahead |
+| K | Fire the bass cannon in an 11 m radius |
+| 1, 2, 3 | Echo the flute notes |
+| L | Play Tony’s lullaby once earned |
+| Esc | Pause, resume or leave a menu |
 | R | Return to the car on a street |
 
-There is no failure timer. A long trip changes Chase’s dialogue. Progress lasts for the current session.
+The cyan arrow is you. Pink marks your goal, white marks the parked car, H marks home, and gold dots are nearby curios. Buy Night Scan to reveal all five. Nugblood temporarily shifts the city’s colors.
 
-## Run locally
+Each driver starts with $20 and earns $25 per delivery. Zombies slow walkers. Clearing one pays $5. All weapons are optional. Tony’s music puzzle clears the park, pays $30 and unlocks a reusable ten-second lullaby for future shifts. Each driver’s cash, upgrades, gear and flute unlock are saved in local storage for the current browser and site. The story and collectibles restart each shift.
 
-Run `python3 -m http.server 3000` in this directory and visit http://localhost:3000. No build, API keys or external assets required. GitHub Pages can serve the root of the main branch directly.
+## Development
 
-## Files
+Serve this folder with `python3 -m http.server 3000` and visit http://localhost:3000. GitHub Pages serves the root of main. No build or external services are required.
 
-- `game.js` handles the menu, controls, weather, dialogue and shift progression.
-- `city.js` builds the city and renders the vehicles, characters and wet streets.
-- `sound.js` synthesizes the music and rain locally using Web Audio.
-- The title illustration and stylized portrait sheet are generated artwork. The original reference photos are not included.
+- `game.js` handles menus, interactions, weather and the wallet.
+- `night.js` holds dialogue, routes, gear prices and curios.
+- `city.js` builds the 3D city, vehicles, park and characters.
+- `sound.js` synthesizes music and ambience using Web Audio.
+- The title illustration, home scenes and portraits are generated artwork. The original reference photos are not included.
 - Three.js r180 (MIT), Pixelify Sans and Space Mono (SIL OFL) are bundled with their license files.

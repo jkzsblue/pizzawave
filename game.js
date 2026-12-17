@@ -1,9 +1,20 @@
-import { sound, weather } from "./sound.js";
+import { route, home, finds, mods, script, tune } from "./night.js";
+import { sound, weather, chime } from "./sound.js";
 const $ = (s) => document.querySelector(s),
   ui = $("#screen"),
   cover = $("#cover"),
   pause = $("#pause");
-const names = ["Malcolm", "Josh", "Chase", "Tyler", "Big Mike", "Kelton"];
+const names = [
+  "Malcolm",
+  "Josh",
+  "Chase",
+  "Tyler",
+  "Big Mike",
+  "Kelton",
+  "Tony Duncan",
+  "CH 12  ▸ PLAY",
+  "Lost & found",
+];
 const face = (i) =>
   '<i class="face" style="background-position:' +
   (i % 3) * 50 +
@@ -160,6 +171,7 @@ function choose() {
         try {
           engine ??= (await import("./city.js")).create($("#world"));
           engine.reset(i);
+          startNight();
           cover.hidden = true;
           conversation(0);
         } catch (e) {
@@ -177,7 +189,7 @@ function help(play) {
   pause.hidden = true;
   panel(
     play ? "Shift paused" : "Controls",
-    '<div class="keys"><kbd>W S / ↑ ↓</kbd> Drive or walk<br><kbd>A D / ← →</kbd> Turn<br><kbd>Space</kbd> Brake<br><kbd>F</kbd> Exit / enter car<br><kbd>E</kbd> Take pizza / deliver<br><kbd>Enter</kbd> Next line<br><kbd>R</kbd> Reset to street<br><kbd>Esc</kbd> Pause / resume</div><button class="secondary">' +
+    '<div class="keys"><kbd>W S / ↑ ↓</kbd> Drive or walk<br><kbd>A D / ← →</kbd> Turn<br><kbd>Space</kbd> Brake<br><kbd>F</kbd> Exit / enter car<br><kbd>E</kbd> Take pizza / deliver<br><kbd>Enter</kbd> Next line<br><kbd>J / K</kbd> Launcher / cannon<br><kbd>G / H</kbd> Garage / home route<br><kbd>R</kbd> Reset to street<br><kbd>Esc</kbd> Pause / resume</div><button class="secondary">' +
       (play ? "Resume" : "← Back") +
       "</button>" +
       (play ? '<button class="secondary" id="quit">End shift</button>' : ""),
@@ -187,126 +199,183 @@ function help(play) {
 }
 pause.onclick = () => help(true);
 menu();
-const route = [
-  [8.6, -24, "Tyler", "Mount Olive Special"],
-  [39.4, -72, "Big Mike", "Double pepperoni"],
-  [-39.4, -24, "Kelton", "Garlic & mushroom"],
-  [8.6, 24, "Pizza Wave", "Return to Chase"],
-];
-let late = false;
-function conversation(id) {
+let fluteReady = 0,
+  wallet,
+  wayHome = false,
+  buzz = 0,
+  found = new Set(),
+  message = "",
+  notice = 0;
+function save() {
+  try {
+    localStorage.setItem("wave.v2." + driver, JSON.stringify(wallet));
+  } catch {}
+}
+function startNight() {
+  wallet = { cash: 20, parts: [] };
+  try {
+    wallet = JSON.parse(localStorage.getItem("wave.v2." + driver)) || wallet;
+  } catch {}
+  wayHome = false;
+  fluteReady = 0;
+  buzz = 0;
+  found.clear();
+  notice = 0;
+  engine.state.parts = wallet.parts;
+  engine.state.found = found;
+  engine.state.quiet = false;
+}
+function flash(text) {
+  notice = clock + 5;
+  message = text;
+}
+function garage() {
+  mode = "garage";
+  keys = {};
+  pause.hidden = true;
+  panel(
+    "Garage · $" + wallet.cash,
+    "<small>" +
+      names[driver] +
+      " · $25 per delivery · " +
+      found.size +
+      "/5 curios</small>" +
+      (wallet.flute ? "<br><kbd>L · Tony’s lullaby</kbd>" : "") +
+      mods
+        .map(([name, price, info], i) => {
+          const owned = wallet.parts.includes(i);
+          return (
+            '<button class="part" ' +
+            (owned || wallet.cash < price ? "disabled" : "") +
+            "><span>" +
+            name +
+            "<small>" +
+            info +
+            "</small></span><kbd>" +
+            (owned ? "Fitted" : "$" + price) +
+            "</kbd></button>"
+          );
+        })
+        .join("") +
+      '<button class="secondary">Back to street</button>',
+  );
+  document.querySelectorAll(".part").forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        wallet.cash -= mods[i][1];
+        wallet.parts.push(i);
+        save();
+        chime(3);
+        view = "";
+        garage();
+      }),
+  );
+  $(".secondary").onclick = run;
+}
+function room() {
+  mode = "room";
+  keys = {};
+  pause.hidden = true;
+  let end = step === 5;
+  if (end) {
+    step++;
+    wayHome = false;
+  }
+  let pet = driver ? "Clem" : "Winston";
+  panel(
+    "Home with " + pet,
+    '<div class="room" style="background-position:center ' +
+      (driver ? "bottom" : "top") +
+      '"></div><p>' +
+      (end ? "Shift complete. The TV is dark. " : "") +
+      (driver
+        ? "Clem has stolen a drumstick and is soundchecking the radiator."
+        : "Winston has brought you both slippers. Neither one is yours.") +
+      '</p><div class="row"><button class="choice" id="pet">' +
+      (driver ? "Whistle" : "Pet Winston") +
+      '</button><button class="choice" id="leave">Head out</button></div>',
+  );
+  $("#pet").onclick = () => {
+    chime(1);
+    chime(3, 0.3);
+    $(".panel p").textContent = driver
+      ? "Clem whistles back four perfect notes. Then, very softly, “No more chicken.”"
+      : "Winston rolls over for belly rubs. Under his paw is the missing remote. The batteries are gone.";
+  };
+  $("#leave").onclick = run;
+}
+function flute() {
+  mode = "flute";
+  let index = 0;
+  panel(
+    "The missing bar",
+    '<small>Tony Duncan · Native American flutist</small><p>Echo Tony’s melody to lull the zombies to sleep.</p><b id="notes"></b><div class="row">' +
+      ["1 · A", "2 · C", "3 · E"]
+        .map((n) => '<button class="choice tone">' + n + "</button>")
+        .join("") +
+      '</div><button class="secondary">Hear again</button>',
+  );
+  function update() {
+    $("#notes").innerHTML = tune
+      .map((n, i) => (i < index ? "<kbd>✓</kbd>" : n))
+      .join(" · ");
+  }
+  function replay() {
+    tune.forEach((n, i) => chime(n, i * 0.5));
+  }
+  $(".secondary").onclick = replay;
+  replay();
+  update();
+  document.querySelectorAll(".tone").forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        chime(i + 1);
+        if (tune[index] === i + 1) index++;
+        else {
+          index = 0;
+          $(".panel p").textContent =
+            "The dead shuffle back into position. Try again.";
+        }
+        update();
+        if (index === tune.length) {
+          engine.state.quiet = true;
+          step = 4;
+          wallet.flute = true;
+          wallet.cash += 30;
+          save();
+          flash("Tony’s reward · +$30");
+          talk(
+            [
+              [
+                6,
+                "There. Twelve sleeping dancers and one very confused pigeon. I’ve covered your gas for the night. Keep this flute. Press L on future shifts to put them to sleep for ten seconds.",
+              ],
+            ],
+            run,
+          );
+        }
+      }),
+  );
+}
+function talk(lines, done) {
   mode = "talk";
   pause.hidden = true;
   keys = {};
-  let d = driver;
-  let lines = [
-    [
-      [
-        2,
-        "Hey, " +
-          names[d] +
-          ". Three pies in the back. Tyler gets the first one. Watch for MOI BOI. Best chicken sandwiches in town, worst delivery drivers.",
-      ],
-      [
-        d,
-        d
-          ? "Chase. Why’s there a garden gnome in my passenger seat?"
-          : "Three pizzas. Four receipts. Who’s the last one for?",
-      ],
-      [2, "Funny you should ask. If anyone orders a fourth, call me first."],
-    ],
-    [
-      [
-        3,
-        "Set her right there on the stack. Easy now. That one on the bottom’s older than my prom picture.",
-      ],
-      [
-        d,
-        d
-          ? "Eleven cold pizzas. You expecting company?"
-          : "Is that you with the Pickle Queen?",
-      ],
-      [
-        3,
-        "Took her to prom back in Mount Olive. Still see her every year at the Great Pickle Festival. She said I’d need a dozen.",
-      ],
-      [
-        3,
-        "Well, that’s crazy as hell. There goes Delgado again. Haul ass, sea bass!",
-      ],
-      [3, "Tell Mike the Twelve are coming."],
-    ],
-    [
-      [4, "Brother! You made it! Hang on, let me turn the bass down."],
-      [
-        d,
-        d
-          ? "Who are you looking for? Tyler said the Twelve are coming."
-          : "Tyler told me about the Twelve. How does Delgado fit in?",
-      ],
-      [
-        4,
-        "Saw him sprint past Buc-ee’s back home in South Carolina. Man breathes like a busted accordion. Stole a MOI BOI uniform. Still wearing my Gamecocks jersey underneath.",
-      ],
-      [
-        4,
-        "Tonight he slipped a recording into my festival mix. Listen. Twelve knocks. Then a voice asking for garlic butter.",
-      ],
-      [
-        d,
-        d
-          ? "Lock your door, Mike. I know that voice."
-          : "Kelton. That explains the extra receipt.",
-      ],
-    ],
-    [
-      [5, "Well met, good courier. Hast thou brought the garlic butter?"],
-      [
-        d,
-        d
-          ? "It’s in the box. Why’s there a hooded man across the street?"
-          : "Twelve knocks, twelve pies. Who’s the fourth order for?",
-      ],
-      [
-        5,
-        "The Intruder. He hath no hearth of his own. Deliver unto him but once, and he shall know thy door.",
-      ],
-      [
-        5,
-        "Bid thy master ring the bell twelve times. And take this coin for thy trouble.",
-      ],
-    ],
-    [
-      [
-        2,
-        late
-          ? "You took your sweet time. I was so mad I put every gnome on payroll."
-          : "Right on time! You got a coin there? My frog’s been looking for that.",
-      ],
-      [d, "Kelton says ring the bell twelve times. Now."],
-      [2, "Eleven… twelve. Huh. Look at that. The fourth order just vanished."],
-      [
-        d,
-        d
-          ? "Locking up. Clementine’s waiting for me."
-          : "Twelve rings. Twelve pies. I’ll sleep on it. Winston needs a walk.",
-      ],
-      [
-        2,
-        "Take a slice for the road. And if you hear a thirteenth knock… let it ring.",
-      ],
-    ],
-  ][id];
   function next() {
     if (!lines.length) {
-      step = id;
-      run();
+      done();
       return;
     }
-    let [i, s] = lines.shift();
+    let [i, s] = lines.shift(),
+      tape = i === 7;
+    if (tape) chime(0);
     ui.innerHTML =
-      '<div class="shade" style="background:#06051b42"></div><button class="talk">' +
-      face(i) +
+      '<div class="shade ' +
+      (tape ? "vhs" : "dim") +
+      '"></div><button class="talk ' +
+      (tape ? "tape" : "") +
+      '">' +
+      (i < 6 ? face(i) : "") +
       "<span><b>" +
       names[i] +
       "</b>" +
@@ -316,41 +385,98 @@ function conversation(id) {
   }
   next();
 }
+function conversation(id) {
+  talk(script(id, driver, clock > 300), () => {
+    if (id === 4) {
+      flute();
+      return;
+    }
+    if (id > 0 && id <= 3) {
+      wallet.cash += 25;
+      save();
+      flash("+$25 tip · G to upgrade");
+    }
+    step = id;
+    if (id === 3) flash("Zombies ahead · G for gear or meet Tony");
+    run();
+  });
+}
 function run() {
   mode = "play";
   pause.hidden = false;
+  view = "";
+  keys = {};
   ui.innerHTML =
-    '<div class="hud"></div><canvas id="map" width="210" height="210"></canvas><div id="hint"></div>';
+    '<div class="hud"></div><canvas id="map" width="210" height="210"></canvas><div id="hint"></div><div id="tools"><button id="garage">G · Garage & gear</button><button id="home"></button></div><div id="toast"></div>';
+  $("#garage").onclick = garage;
+  $("#home").onclick = () => {
+    wayHome = !wayHome;
+    view = "";
+    updateHUD();
+  };
   updateHUD();
 }
 const dist = (a, b) => Math.hypot(a.x - b[0], a.z - b[1]);
+function nearby(p) {
+  return finds.findIndex((f, i) => !found.has(i) && dist(p, f) < 3);
+}
+function objective() {
+  let s = engine.state;
+  if (wayHome) return home;
+  if (
+    !s.driving &&
+    !s.carry &&
+    step < 3 &&
+    dist(s.player, [s.car.x, s.car.z]) >= 5
+  )
+    return [s.car.x, s.car.z, "Your car", "Collect your pizza"];
+  return route[step];
+}
+function action() {
+  let { player: p, car, driving, carry } = engine.state,
+    t = route[step];
+  if (driving) return "";
+  if (dist(p, home) < 3.6) return "Enter home";
+  if (t && dist(p, t) < 3.6 && (step >= 3 || carry))
+    return step === 3
+      ? "Meet Tony"
+      : step === 4
+        ? "Talk to Chase"
+        : "Deliver pizza";
+  if (nearby(p) >= 0) return "Inspect";
+  if (!carry && step < 3 && dist(p, [car.x, car.z]) < 5) return "Take pizza";
+  return "";
+}
 function updateHUD() {
-  const { player: p, car, carry, driving } = engine.state,
-    t = route[step],
-    near = dist(p, [car.x, car.z]) < 5;
-  let goal =
-    t && (step === 3 || carry || driving || near)
-      ? t
-      : [car.x, car.z, "Your car", "Collect your pizza"];
-  $(".hud").innerHTML = goal
-    ? "<b>" +
-      goal[2] +
-      " · " +
-      Math.ceil(dist(p, goal)) +
-      " m</b>" +
-      goal[3] +
-      " · " +
-      Math.min(step + 1, 3) +
-      "/3"
-    : "<b>Shift complete</b>3/3 delivered · Free drive";
+  let { player: p, car, driving } = engine.state,
+    goal = objective(),
+    act = action();
+  $(".hud").innerHTML =
+    (goal
+      ? "<b>" + goal[2] + " · " + Math.ceil(dist(p, goal)) + " m</b>" + goal[3]
+      : "<b>Shift complete</b>Free drive") +
+    '<div class="status">$' +
+    wallet.cash +
+    " · " +
+    Math.min(step, 3) +
+    "/3 pies · " +
+    found.size +
+    "/5 curios</div>";
+  $("#home").textContent = wayHome ? "H · Resume route" : "H · Home";
+  $("#toast").textContent =
+    clock < notice
+      ? message
+      : buzz > clock
+        ? "Nugblood · " + Math.ceil(buzz - clock) + "s"
+        : "";
   $("#hint").innerHTML = driving
     ? "<kbd>WASD</kbd> Drive &nbsp; <kbd>F</kbd> Exit"
-    : t && dist(p, t) < 3.6 && (step === 3 || carry)
-      ? "<kbd>E</kbd> " + (step === 3 ? "Talk to Chase" : "Deliver pizza")
-      : near
-        ? (!carry && step < 3 ? "<kbd>E</kbd> Take pizza &nbsp; " : "") +
-          "<kbd>F</kbd> Enter car"
-        : "<kbd>WASD</kbd> Walk";
+    : (act ? "<kbd>E</kbd> " + act + " &nbsp; " : "") +
+      (dist(p, [car.x, car.z]) < 5
+        ? "<kbd>F</kbd> Enter car"
+        : act
+          ? ""
+          : "<kbd>WASD</kbd> Walk");
   let g = $("#map").getContext("2d");
   g.fillStyle = "#090822dd";
   g.fillRect(0, 0, 210, 210);
@@ -365,6 +491,15 @@ function updateHUD() {
     g.arc(x + 105, z + 105, r, 0, 7);
     g.fill();
   }
+  g.fillStyle = "#257765";
+  g.fillRect(64, 16, 34, 34);
+  g.fillStyle = "#ffc46a";
+  g.font = "bold 14px monospace";
+  g.fillText("H", 109, 182);
+  finds.forEach(([x, z], i) => {
+    if (!found.has(i) && (wallet.parts.includes(3) || dist(p, [x, z]) < 15))
+      dot(x, z, "#fadc76", 3);
+  });
   if (!driving) dot(car.x, car.z, "white", 4);
   if (goal) dot(...goal.slice(0, 2), "#ff4896", 6);
   g.save();
@@ -380,29 +515,81 @@ function updateHUD() {
   g.restore();
 }
 function interact() {
-  let s = engine.state,
-    p = s.player;
-  if (s.driving || step === 4) return;
-  if (dist(p, route[step]) < 3.6 && (s.carry || step === 3)) {
-    s.carry = false;
-    late = clock > 300;
-    conversation(step + 1);
-  } else if (dist(p, [s.car.x, s.car.z]) < 5 && step < 3) s.carry = true;
+  const s = engine.state;
+  switch (action()) {
+    case "Take pizza":
+      s.carry = true;
+      chime(2);
+      break;
+    case "Enter home":
+      wayHome = false;
+      room();
+      break;
+    case "Inspect": {
+      let i = nearby(s.player);
+      found.add(i);
+      if (i === 4) buzz = clock + 35;
+      talk([[8, finds[i][2] + " · " + found.size + "/5\n" + finds[i][3]]], run);
+      break;
+    }
+    case "Deliver pizza":
+    case "Meet Tony":
+    case "Talk to Chase":
+      s.carry = false;
+      wayHome = false;
+      conversation(step + 1);
+      break;
+  }
+}
+function fire(type) {
+  if (!wallet.parts.includes(type)) {
+    flash("Press G to buy " + mods[type][0]);
+    return;
+  }
+  let hits = engine.fire(type);
+  if (hits === null) return;
+  view = "";
+  chime(type === 4 ? 2 : 0);
+  if (hits) {
+    wallet.cash += hits * 5;
+    save();
+    flash("Park bounty · +$" + hits * 5);
+  } else flash(type === 4 ? "Aim toward the zombies" : "No zombies in range");
 }
 window.onkeydown = (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   let k = e.code;
   keys[k] = true;
   if (e.repeat) return;
+  if (mode === "flute" && /^Digit[123]$/.test(k))
+    document.querySelectorAll(".tone")[Number(k.at(-1)) - 1].click();
+  if (mode === "garage" && k === "KeyG") {
+    run();
+    return;
+  }
   if (k === "Escape") {
     if (mode === "play") help(true);
-    else if (mode === "paused") run();
+    else if (["paused", "room", "garage"].includes(mode)) run();
     else if (["controls", "choose"].includes(mode)) menu();
   }
   if (k === "Enter" && mode === "talk") {
     e.preventDefault();
     $(".talk").click();
   } else if (mode === "play") {
+    if (k === "KeyL" && wallet.flute) {
+      if (clock < fluteReady)
+        flash("Flute ready in " + Math.ceil(fluteReady - clock) + "s");
+      else {
+        engine.lullaby();
+        fluteReady = clock + 16;
+        tune.forEach((n, i) => chime(n, i * 0.38));
+        flash("Tony’s lullaby · 10 seconds of peace");
+      }
+    }
+    if (k === "KeyJ") fire(4);
+    if (k === "KeyK") fire(5);
+    if (k === "KeyG") garage();
+    if (k === "KeyH") $("#home").click();
     if (k === "KeyF") {
       engine.toggle();
       view = "";
@@ -441,6 +628,10 @@ function frame(now) {
     engine.move(dt, keys);
     updateHUD();
   }
+  document.body.classList.toggle(
+    "haze",
+    cover.hidden && buzz > clock && mode === "play",
+  );
   if (cover.hidden && mode !== "paused") {
     let key = [
       innerWidth,
@@ -450,7 +641,7 @@ function frame(now) {
       Math.floor(clock * 4),
     ].join();
     if (key !== view || Object.keys(keys).length || engine.moving()) {
-      engine.draw(route[step], wet, clock);
+      engine.draw(objective(), wet, clock);
       view = key;
     }
   }
