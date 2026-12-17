@@ -1,3 +1,7 @@
+import { foreground, tracking } from "./view.js";
+import { line } from "./encounters.js";
+import { finale } from "./night.js";
+import { report } from "./sound.js";
 import { exit, overlooks, length } from "./highway.js";
 import { lateOrders, route, home, finds, mods, script, tune } from "./night.js";
 import { mountainMusic, sound, weather, chime } from "./sound.js";
@@ -70,20 +74,20 @@ function logo() {
         letters[l].forEach((line, j) => {
           g.fillStyle =
             layer > 18
-              ? "#471142"
+              ? "#341b18"
               : layer > 0
                 ? row
-                  ? "#b21568"
+                  ? "#7e2919"
                   : "#ec6352"
                 : row
                   ? [
-                      "#ff8dbd",
-                      "#ff75b1",
-                      "#ff5ba2",
-                      "#ff4999",
-                      "#ff328a",
-                      "#ff2984",
-                      "#ff197a",
+                      "#ffb479",
+                      "#ff9a60",
+                      "#fa854c",
+                      "#f5723f",
+                      "#ef6135",
+                      "#ed502c",
+                      "#db4327",
                     ][j]
                   : j > 4
                     ? "#ffdc96"
@@ -127,7 +131,7 @@ function menu() {
           's"></i>',
       )
       .join("") +
-    "</div>Wave FM &nbsp;·&nbsp; 98.6</div>";
+    "</div>Wave AM &nbsp;·&nbsp; 1210</div>";
   logo();
   $("#start").onclick = choose;
   $("#controls").onclick = () => help(false);
@@ -146,7 +150,7 @@ function choose() {
   sound(!muted);
   panel(
     "Choose your driver",
-    '<div class="shifts"><button aria-pressed="true">Story</button><button aria-pressed="false">Late orders</button><button aria-pressed="false">Highway</button></div><div class="row">' +
+    '<div class="shifts"><button aria-pressed="true">Story</button><button aria-pressed="false">Late orders</button><button aria-pressed="false">Highway</button><button aria-pressed="false">Defense</button></div><div class="row">' +
       [0, 1]
         .map(
           (i) =>
@@ -186,6 +190,13 @@ function choose() {
           if (!choice) conversation(0);
           else {
             step = 6;
+            if (choice === 3) {
+              Object.assign(engine.state.car, { x: -24, z: -51 });
+              engine.state.player = { x: -24, z: -60, a: 0 };
+              engine.state.driving = false;
+              briefing();
+              return;
+            }
             if (choice === 2) {
               engine.state.highway = { s: 1, lane: 2.8, cruise: true };
               wet = 0;
@@ -207,13 +218,22 @@ function help(play) {
   pause.hidden = true;
   panel(
     play ? "Shift paused" : "Controls",
-    '<div class="keys"><kbd>W S / ↑ ↓</kbd> Drive or walk<br><kbd>A D / ← →</kbd> Turn<br><kbd>Space</kbd> Brake<br><kbd>F</kbd> Exit / enter car<br><kbd>E</kbd> Take pizza / deliver<br><kbd>Enter</kbd> Next line<br><kbd>J / K</kbd> Launcher / cannon<br><kbd>G / H</kbd> Garage / home route<br><kbd>M</kbd> Highway route / return<br><kbd>C</kbd> Highway cruise<br><kbd>R</kbd> Reset to street<br><kbd>Esc</kbd> Pause / resume</div><button class="secondary">' +
+    '<div class="keys"><kbd>W S / ↑ ↓</kbd> Drive or walk<br><kbd>A D / ← →</kbd> Turn<br><kbd>Space</kbd> Brake<br><kbd>F</kbd> Exit / enter car<br><kbd>E</kbd> Take pizza / deliver<br><kbd>Enter</kbd> Next line<br><kbd>Right drag</kbd> Look on foot<br><kbd>Click / J</kbd> Shoot on foot<br><kbd>K</kbd> Bass cannon<br><kbd>V</kbd> Defense in park<br><kbd>G / H</kbd> Garage / home route<br><kbd>M</kbd> Highway route / return<br><kbd>C</kbd> Highway cruise<br><kbd>R</kbd> Reset to street<br><kbd>Esc</kbd> Pause / resume</div><button class="secondary">' +
       (play ? "Resume" : "← Back") +
       "</button>" +
       (play ? '<button class="secondary" id="quit">End shift</button>' : ""),
   );
   $(".secondary").onclick = play ? run : menu;
   if (play) $("#quit").onclick = menu;
+  if (play && engine.state.range) {
+    $(".keys").innerHTML =
+      "Mouse or arrows to aim<br>Click or J to fire<br>Keep four zombies from crossing.";
+    $("#quit").textContent = "Leave range";
+    $("#quit").onclick = () => {
+      engine.state.range = null;
+      run();
+    };
+  }
 }
 pause.onclick = () => help(true);
 menu();
@@ -308,7 +328,8 @@ function startNight() {
   notice = 0;
   engine.state.parts = wallet.parts;
   engine.state.found = found;
-  engine.state.quiet = false;
+  aim = { x: 0, y: 0 };
+  spark = 0;
 }
 function flash(text) {
   notice = clock + 5;
@@ -369,11 +390,13 @@ function room() {
   }
   let pet = driver ? "Clem" : "Winston";
   panel(
-    "Home with " + pet,
+    (end ? "The End · " : "Home with ") + pet,
     '<div class="room" style="background-position:center ' +
       (driver ? "bottom" : "top") +
       '"></div><p>' +
-      (end ? "Late orders unlocked! Pick up at Pizza Wave. " : "") +
+      (end
+        ? "Channel 12 is silent. The Twelve are home. Late orders are open. "
+        : "") +
       (driver
         ? "Clem has stolen a drumstick and is soundchecking the radiator."
         : "Winston has brought you both slippers. Neither one is yours.") +
@@ -390,12 +413,14 @@ function room() {
   };
   $("#leave").onclick = run;
 }
-function flute() {
+function flute(final = false) {
   mode = "flute";
   let index = 0;
   panel(
     "The missing bar",
-    '<small>Tony Duncan · Native American flutist</small><p>Echo Tony’s melody to lull the zombies to sleep.</p><b id="notes"></b><div class="row">' +
+    "<small>Tony Duncan · Native American flutist</small><p>Echo Tony’s melody to " +
+      (final ? "erase the Intruder." : "rescue the Twelve.") +
+      '</p><b id="notes"></b><div class="row">' +
       ["1 · A", "2 · C", "3 · E"]
         .map((n) => '<button class="choice tone">' + n + "</button>")
         .join("") +
@@ -424,21 +449,12 @@ function flute() {
         }
         update();
         if (index === tune.length) {
-          engine.state.quiet = true;
-          step = 4;
-          wallet.flute = true;
-          wallet.cash += 30;
-          save();
-          flash("Tony’s reward · +$30");
-          talk(
-            [
-              [
-                6,
-                "There. Twelve sleeping dancers and one very confused pigeon. I’ve covered your gas for the night. Keep this flute. Press L on future shifts to put them to sleep for ten seconds.",
-              ],
-            ],
-            run,
-          );
+          if (final) {
+            engine.state.resolved = true;
+            engine.state.visitor = null;
+            step = 5;
+            talk(finale(driver), run);
+          } else rescue();
         }
       }),
   );
@@ -474,7 +490,11 @@ function talk(lines, done) {
 function conversation(id) {
   talk(script(id, driver, clock > 300), () => {
     if (id === 4) {
-      flute();
+      briefing(true);
+      return;
+    }
+    if (id === 5) {
+      flute(true);
       return;
     }
     if (id > 0 && id <= 3) {
@@ -483,7 +503,7 @@ function conversation(id) {
       flash("+$25 tip · G to upgrade");
     }
     step = id;
-    if (id === 3) flash("Zombies ahead · G for gear or meet Tony");
+    if (id === 3) flash("Find Tony by the west gate");
     run();
   });
 }
@@ -538,12 +558,14 @@ function action() {
       : step === 4
         ? "Talk to Chase"
         : "Deliver pizza";
+  if (dist(p, line) < 3) return "Start defense";
   if (nearby(p) >= 0) return "Inspect";
   if (!carry && (step < 3 || loaded) && dist(p, [car.x, car.z]) < 5)
     return "Take pizza";
   return "";
 }
 function updateHUD() {
+  if (engine.state.range) return rangeHUD(engine.state.range);
   if (engine.state.highway) return roadHUD(engine.state.highway);
   $("#ridge").textContent = wayRidge
     ? "M · Resume route"
@@ -566,11 +588,13 @@ function updateHUD() {
     "/5 curios</div>";
   $("#home").textContent = wayHome ? "H · Resume route" : "H · Home";
   $("#toast").textContent =
-    clock < notice
-      ? message
-      : buzz > clock
-        ? "Nugblood · " + Math.ceil(buzz - clock) + "s"
-        : "";
+    !driving && dist(p, route[3]) < 22 && clock >= notice
+      ? "V · Lantern Range"
+      : clock < notice
+        ? message
+        : buzz > clock
+          ? "Nugblood · " + Math.ceil(buzz - clock) + "s"
+          : "";
   $("#hint").innerHTML = driving
     ? "<kbd>WASD</kbd> Drive &nbsp; <kbd>F</kbd> Exit"
     : (act ? "<kbd>E</kbd> " + act + " &nbsp; " : "") +
@@ -580,9 +604,9 @@ function updateHUD() {
           ? ""
           : "<kbd>WASD</kbd> Walk");
   let g = $("#map").getContext("2d");
-  g.fillStyle = "#090822dd";
+  g.fillStyle = "#0c191add";
   g.fillRect(0, 0, 210, 210);
-  g.fillStyle = "#423959";
+  g.fillStyle = "#394645";
   for (let i = 9; i <= 201; i += 48) {
     g.fillRect(0, i - 6, 210, 12);
     g.fillRect(i - 6, 0, 12, 210);
@@ -595,6 +619,7 @@ function updateHUD() {
   }
   g.fillStyle = "#257765";
   g.fillRect(64, 16, 34, 34);
+  dot(-24, -62, "#ecab60", 3);
   g.fillStyle = "#ffc46a";
   g.font = "bold 14px monospace";
   g.fillText("H", 109, 182);
@@ -605,11 +630,11 @@ function updateHUD() {
       dot(x, z, "#fadc76", 3);
   });
   if (!driving) dot(car.x, car.z, "white", 4);
-  if (goal) dot(...goal.slice(0, 2), "#ff4896", 6);
+  if (goal) dot(...goal.slice(0, 2), "#ffab60", 6);
   g.save();
   g.translate(p.x + 105, p.z + 105);
   g.rotate(p.a);
-  g.fillStyle = "#58ffff";
+  g.fillStyle = "#a3efcb";
   g.beginPath();
   g.moveTo(0, -9);
   g.lineTo(6, 6);
@@ -621,6 +646,9 @@ function updateHUD() {
 function interact() {
   const s = engine.state;
   switch (action()) {
+    case "Start defense":
+      briefing();
+      break;
     case "Load order":
       loadOrder();
       break;
@@ -649,21 +677,157 @@ function interact() {
       break;
   }
 }
-function fire(type) {
-  if (!wallet.parts.includes(type)) {
-    flash("Press G to buy " + mods[type][0]);
+let storyRange = false,
+  aim = { x: 0, y: 0 },
+  spark = 0,
+  hit = false;
+function briefing(story = false) {
+  mode = "brief";
+  pause.hidden = true;
+  storyRange = story;
+  keys = {};
+  panel(
+    "Lantern Range",
+    '<p>Protect the transmitter for three waves. Four breaches break the barricade. Tony supplies a launcher with unlimited shots.</p><p>Move the mouse to aim and click to shoot, or use the arrow keys and J. Earn $5 per kill.</p><button class="action" id="fight">Start defense</button><button class="secondary" id="instead">' +
+      (story ? "Play Tony’s melody" : "Back to the city") +
+      "</button>",
+  );
+  $("#fight").onclick = () => {
+    engine.beginRange();
+    aim = { x: 0, y: 0 };
+    run();
+  };
+  $("#instead").onclick = () => (story ? flute() : run());
+}
+function rescue() {
+  engine.state.range = null;
+  step = 4;
+  wallet.flute = true;
+  wallet.cash += 30;
+  save();
+  flash("Tony’s reward · +$30");
+  talk(
+    [
+      [
+        6,
+        "They’re out. Twelve heartbeats, all in time. Keep my flute. L will buy you ten seconds of quiet in the range.",
+      ],
+      [
+        6,
+        "There’s one copy of the ad left. Go to Chase and play A, E, C, A over the splice. Shut that door for good.",
+      ],
+    ],
+    run,
+  );
+}
+function rangeHUD(r) {
+  if (r.result) {
+    mode = "result";
+    pause.hidden = true;
+    panel(
+      r.result === "won" ? "Signal protected" : "Barricade down",
+      "<p>" +
+        r.kills +
+        " kills · $" +
+        r.kills * 5 +
+        ' earned</p><button class="action" id="again">' +
+        (r.result === "won" && storyRange ? "Meet Tony" : "Try again") +
+        '</button><button class="secondary" id="out">' +
+        (storyRange
+          ? r.result === "won"
+            ? "Continue story"
+            : "Play Tony’s melody"
+          : "Leave range") +
+        "</button>",
+    );
+    const leave = () => {
+      engine.state.range = null;
+      if (storyRange) {
+        if (r.result === "won") rescue();
+        else flute();
+      } else run();
+    };
+    $("#again").onclick =
+      r.result === "won" && storyRange
+        ? leave
+        : () => {
+            engine.beginRange();
+            run();
+          };
+    $("#out").onclick = leave;
     return;
   }
-  let hits = engine.fire(type);
+  $(".hud").innerHTML =
+    "<b>Wave " +
+    r.wave +
+    " / 3</b>Barricade · " +
+    "◆".repeat(r.hp) +
+    '<div class="status">' +
+    r.kills +
+    " kills · $" +
+    wallet.cash +
+    "</div>";
+  $("#map").hidden = true;
+  $("#tools").hidden = true;
+  $("#toast").textContent =
+    r.rest > 0
+      ? "Next wave in " + Math.ceil(r.rest)
+      : r.damage > 0
+        ? "Barricade hit"
+        : "";
+  $("#hint").innerHTML =
+    "Aim & click · <kbd>J</kbd> Fire · <kbd>Esc</kbd> Pause";
+}
+function shoot(type) {
+  const s = engine.state;
+  if (s.highway || s.driving) return;
+  if (type === 5 && !wallet.parts.includes(5)) {
+    flash("G · Bass cannon available in garage");
+    return;
+  }
+  const hits = engine.fire(type, aim);
   if (hits === null) return;
   view = "";
-  chime(type === 4 ? 2 : 0);
-  if (hits) {
+  spark = 0.14;
+  hit = hits > 0;
+  report(hit);
+  if (hits && s.range) {
     wallet.cash += hits * 5;
     save();
-    flash("Park bounty · +$" + hits * 5);
-  } else flash(type === 4 ? "Aim toward the zombies" : "No zombies in range");
+  }
+  if (hits && !s.range) flash("The outline crumples into ash.");
 }
+ui.addEventListener("contextmenu", (e) => {
+  if (mode === "play") e.preventDefault();
+});
+ui.addEventListener("pointermove", (e) => {
+  if (mode !== "play" || engine.state.driving) return;
+  if (e.buttons & 2 && !engine.state.range) {
+    const s = engine.state;
+    s.player.a += e.movementX * 0.005;
+    s.look = Math.max(-0.7, Math.min(0.7, s.look - e.movementY * 0.004));
+    aim = { x: 0, y: 0 };
+    view = "";
+  } else
+    aim = {
+      x: (2 * e.clientX) / innerWidth - 1,
+      y: 1 - (2 * e.clientY) / innerHeight,
+    };
+});
+ui.addEventListener("pointerdown", (e) => {
+  if (
+    mode !== "play" ||
+    e.button !== 0 ||
+    e.target.closest("button") ||
+    engine.state.driving
+  )
+    return;
+  aim = {
+    x: (2 * e.clientX) / innerWidth - 1,
+    y: 1 - (2 * e.clientY) / innerHeight,
+  };
+  shoot(4);
+});
 window.onkeydown = (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   let k = e.code;
@@ -673,6 +837,10 @@ window.onkeydown = (e) => {
     document.querySelectorAll(".tone")[Number(k.at(-1)) - 1].click();
   if (mode === "garage" && k === "KeyG") {
     run();
+    return;
+  }
+  if (k === "Escape" && mode === "brief") {
+    $("#instead").click();
     return;
   }
   if (k === "Escape") {
@@ -701,11 +869,22 @@ window.onkeydown = (e) => {
         flash("Tony’s lullaby · 10 seconds of peace");
       }
     }
-    if (k === "KeyJ") fire(4);
-    if (k === "KeyK") fire(5);
+    if (k === "KeyJ") shoot(4);
+    if (k === "KeyK") shoot(5);
+    if (engine.state.range) return;
+    if (
+      k === "KeyV" &&
+      !engine.state.driving &&
+      dist(engine.state.player, [-24, -72]) < 19
+    ) {
+      briefing();
+      return;
+    }
+
     if (k === "KeyG") garage();
     if (k === "KeyH") $("#home").click();
     if (k === "KeyF") {
+      aim = { x: 0, y: 0 };
       engine.toggle();
       view = "";
     }
@@ -739,6 +918,30 @@ function frame(now) {
   last = now;
   if (mode === "play") {
     clock += dt;
+    spark = Math.max(0, spark - dt);
+    if (engine.state.range) {
+      aim.x = Math.max(
+        -1,
+        Math.min(
+          1,
+          aim.x +
+            dt *
+              ((keys.ArrowRight || keys.KeyD ? 1 : 0) -
+                (keys.ArrowLeft || keys.KeyA ? 1 : 0)),
+        ),
+      );
+      aim.y = Math.max(
+        -1,
+        Math.min(
+          1,
+          aim.y +
+            dt *
+              ((keys.ArrowUp || keys.KeyW ? 1 : 0) -
+                (keys.ArrowDown || keys.KeyS ? 1 : 0)),
+        ),
+      );
+      if (keys.KeyJ) shoot(4);
+    }
     wet = Math.max(0, Math.min(1, Math.cos(clock / 17) * 3));
     let was = engine.state.highway;
     engine.move(dt, keys);
@@ -750,6 +953,12 @@ function frame(now) {
 
     updateHUD();
   }
+  $("#foreground").hidden = !cover.hidden;
+  document.body.classList.toggle(
+    "aiming",
+    mode === "play" && !engine.state.driving,
+  );
+  if (cover.hidden) foreground(engine, driver, keys, aim, spark, hit, clock);
   document.body.classList.toggle(
     "haze",
     cover.hidden && buzz > clock && mode === "play",
@@ -773,7 +982,14 @@ function frame(now) {
   }
   g.clearRect(0, 0, innerWidth, innerHeight);
   mountainMusic(cover.hidden && !!engine?.state.highway);
-  weather(wet);
+  const figure = mode === "play" && engine.state.visitor;
+  if (figure && !figure.heard) {
+    figure.heard = true;
+    chime(0);
+  }
+  if (figure && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    tracking(figure, clock);
+  weather(mode === "room" ? 0.2 : figure ? 1.6 : wet);
   g.strokeStyle = "rgba(178,204,255," + wet * 0.27 + ")";
   g.beginPath();
   for (let d of drops) {

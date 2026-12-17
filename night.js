@@ -3,7 +3,7 @@ export const route = [
   [8.6, -24, "Tyler", "Mount Olive Special"],
   [39.4, -72, "Big Mike", "Double pepperoni"],
   [-39.4, -24, "Kelton", "Garlic & mushroom"],
-  [-24, -72, "Tony Duncan", "Walk into Lantern Park"],
+  [-33, -72, "Tony Duncan", "Lantern Park · west path"],
   [8.6, 24, "Pizza Wave", "Return to Chase"],
   home,
 ];
@@ -44,7 +44,7 @@ export const mods = [
   ["Street kit", 25, "Tighter turns and stronger brakes"],
   ["Afterglow", 15, "Turquoise underglow and a roof strip"],
   ["Night scan", 20, "Track all missing curios on the map"],
-  ["Slice launcher", 25, "J · Fires a hot slice at one zombie ahead"],
+  ["Slice launcher", 25, "Rapid fire · upgrades your loaner"],
   ["Bass cannon", 45, "K · Clears zombies within 11 meters"],
 ];
 export const tune = [1, 3, 2, 1];
@@ -54,19 +54,17 @@ export function script(id, d, late) {
     [
       [
         2,
-        "Evening, " +
-          (d ? "Josh" : "Malcolm") +
-          ". Three pies. Twenty bucks in the cup holder. Hit G for gear and upgrades. I paid the mechanic in frogs.",
+        "Three pies. Last run before I lock up. Gerald’s been croaking at the TV again. He only does that when the weather’s about to get personal.",
       ],
       [
         d,
         d
-          ? "I counted four boxes. One’s breathing."
-          : "Chase, the receipt says I delivered these in 1986. I wasn’t even a rumor yet.",
+          ? "Chase. Your TV’s unplugged."
+          : "These receipts are dated 1986. Why’s my name on the bottom?",
       ],
       [
         2,
-        "MOI BOI got that new chicken jingle on Channel 12. Now every time it plays my garden gnomes turn to face the wall.",
+        "That’s the year Channel 12 went dark. MOI BOI just dug up their old chicken ad. Ever since, I keep seeing folks out there with their faces on wrong.",
       ],
       [
         7,
@@ -76,50 +74,50 @@ export function script(id, d, late) {
     [
       [
         3,
-        "Slide her up on the stack. Twelve pies, untouched. Same number of years I’ve won “Most Likely to Return” at the Great Pickle Festival.",
+        "Easy on the stack. Twelve pies now. Haven’t opened a one. Every time I lift a lid, somebody on the other side lifts theirs.",
       ],
       [
         d,
         d
-          ? "Photo’s crooked. Is that a crown made of pickles?"
-          : "I can account for eleven boxes. What’s knocking inside number twelve?",
+          ? "Eleven empty chairs. Who’s sitting in yours?"
+          : "The same name’s on every order. Who’s Delgado?",
       ],
       [
         3,
-        "Took the Pickle Queen to prom in Mount Olive. She said, “Tyler, you’ll hear our song again when the dead get hungry.”",
+        "Channel 12’s night engineer. He put twelve dancers on live TV back in ’86. One second they’re doing the two-step. Next second the studio’s empty.",
       ],
       [
         3,
-        "Well, that’s crazy as hell. There goes Delgado in a MOI BOI shirt. Haul ass, sea bass!",
+        "My prom date, the Pickle Queen of Mount Olive, saw it happen. Every year at the festival she swears she still hears ’em singing for supper.",
       ],
-      [3, "Tell Big Mike the Twelve are coming. He owes ’em a dance."],
+      [
+        3,
+        "That’s crazy as hell. There goes Delgado again. Haul ass, sea bass! Tell Big Mike the Twelve are coming.",
+      ],
     ],
     [
-      [
-        4,
-        "Brother! Quick, look casual. No, less casual. Now we both look like we stole a boat.",
-      ],
+      [4, "Brother, look casual. Less casual. You look like we stole a boat."],
       [
         d,
         d
-          ? "The Twelve are coming. You still doing that festival set?"
-          : "Tyler sent me. Why are there twelve people dancing to a paused video game?",
+          ? "Tyler says the Twelve are coming. I count thirteen shadows."
+          : "Why are there thirteen shadows? Tyler said twelve.",
       ],
       [
         4,
-        "I sampled the Buc-ee’s door chime for a set back in South Carolina. Now the zombies in the park do the Gamecocks chant every time I boot up.",
-      ],
-      [
-        4,
-        "Check the tape Delgado left me. Dude breathes like a leaf blower but he can RUN.",
+        "I sampled an old Buc-ee’s door chime for my festival set. Mixed in that MOI BOI ad. Something in the static started singing harmony.",
       ],
       [
         7,
-        "CAM 04   /   PIZZA WAVE   /   00:00:00\nTwelve figures enter. Nobody leaves. Your car pulls up. You are still watching the tape.",
+        "CAM 04   /   1986   /   FRAME 012\nTwelve dancers. Thirteen shadows. The hood turns toward the camera. The dancers turn to snow.",
       ],
       [
         4,
-        "That hood in the corner? The Intruder. Kelton knows him. I’m gonna go ahead and move.",
+        "Delgado stole my master tape and sold it to MOI BOI. Left me this copy. Listen to him breathing. Man sounds like a hot GameCube.",
+      ],
+      [
+        4,
+        "Kelton calls the hood the Intruder. Ask him about the missing verse. I’m gonna go ahead and move.",
       ],
     ],
     [
@@ -132,36 +130,40 @@ export function script(id, d, late) {
       [
         d,
         d
-          ? "Butter’s under the lid. That hooded guy’s been following me for six blocks."
-          : "The Intruder’s in every frame of the tape. Even the blank ones. How?",
+          ? "Butter’s under the lid. Hood’s across the street. Talk fast."
+          : "I hear breathing in the gap before the last verse. Whose is it?",
       ],
       [
         5,
-        "He dwelleth in the space betwixt two notes. The chicken merchants cut a bar from their jingle, and lo, he found a room.",
+        "Delgado cut four notes from the song to sell more airtime. In that silence the Intruder made his dwelling. Twelve souls he took for company.",
       ],
       [
         5,
-        "Seek Tony Duncan in Lantern Park. His magic flute can mend the breach. Go afoot. The dead are terrible at parallel parking.",
+        "Now each replay copies another street, another face. Even thy hearth. The tall ones are his poor imitations. I know not whether they seek aid or prey.",
+      ],
+      [
+        5,
+        "Seek Tony Duncan at Lantern Park. Guard his transmitter, or learn his song. The man hath excellent pitch and a truly lamentable taste in hats.",
       ],
     ],
     [
       [
         6,
-        "You made it. I’m Tony Duncan. Flute player, composer, occasional sound tech for twelve very dead backup dancers.",
+        "The park’s old broadcast tower is still live. Those zombies are copies of the Twelve. The real dancers are alive inside the recording.",
       ],
       [
         6,
-        "I wrote the original tune. MOI BOI paid me in sandwiches and cut the ending for airtime. Guess who moved into the silence?",
+        "I wrote that tune for my magic flute. Delgado promised the Intruder one more driver if it let him walk free. Guess whose name he put on the receipt?",
       ],
       [
         d,
         d
-          ? "Give me the count. I’ll drum it on the box."
-          : "I can pick out the notes. What happens if I miss one?",
+          ? "I’ll take the night shift. You get them out."
+          : "That explains the date. If the tape can copy me, can we send something back?",
       ],
       [
         6,
-        "We play it again. Even the zombies had to rehearse. Give my magic flute four notes and watch their feet. My flute works even if you spent every tip on your car.",
+        "Exactly. Protect the transmitter while I rescue the dancers, or play along and we’ll carry them out on the melody. Either way, you’ll need to finish the song at the shop.",
       ],
     ],
     [
@@ -169,30 +171,57 @@ export function script(id, d, late) {
         2,
         late
           ? "You’re late. I fired the clock. It’s outside looking for work."
-          : "Made good time! Gerald swallowed the minute hand. Best frog I ever hired.",
+          : "Right on time. I let Gerald guard the fuse box. Best frog I ever hired.",
+      ],
+      [
+        2,
+        "Delgado came in wheezing, dropped the original tape and tried to bolt. Turns out twelve very hungry dancers can run faster. They took him to the station.",
+      ],
+      [
+        7,
+        "FEED B   /   YOUR LIVING ROOM\nA hood bends over " +
+          pet.toUpperCase() +
+          ". Behind it, the window looks out on this very shop.",
       ],
       [
         d,
         d
-          ? "Tape’s gone quiet. Is that my front door on the monitor?"
-          : "The zombies went back to sleep. Why’s the shop TV showing my living room?",
-      ],
-      [
-        7,
-        "HOME VIDEO   /   12:01 AM\n" +
-          pet.toUpperCase() +
-          " IS SAFE. THE PERSON HOLDING THE CAMERA IS NOT YOU.",
+          ? "That’s a set. " + pet + " is safe. Hand me the tape."
+          : "It copied the room but forgot the rain. That’s how it wants me to come inside.",
       ],
       [
         2,
-        "Go home. Give " +
-          pet +
-          " a little love for me. I’ll stay here and unplug the TV again.",
+        "Tony’s patched us into Channel 12. Play those four notes over the cut. I’ll pull the plug when the song ends.",
       ],
     ],
   ][id];
 }
-
+export function finale(d) {
+  return [
+    [
+      7,
+      "CHANNEL 12   /   FINAL TRANSMISSION\nThe hood folds flat against the glass. Four notes play. The thirteenth shadow disappears.",
+    ],
+    [
+      6,
+      "All twelve dancers made it home. Tyler finally opened the boxes. You should’ve seen their faces when they found out pineapple was an option.",
+    ],
+    [
+      2,
+      "Tape’s erased. Tower’s off. MOI BOI agreed to pay Tony every cent in royalties. Even the gnomes are facing the right way.",
+    ],
+    [
+      d,
+      d
+        ? "Clem’s on the answering machine. That’s my bird. Nobody else whistles that badly."
+        : "The receipt’s blank now. I think I’ll take Winston out before the rain stops.",
+    ],
+    [
+      2,
+      "You’re off the clock. Take the warm one on the counter. That’s yours.",
+    ],
+  ];
+}
 // [recipient, delivery, order, tip, dialogue]
 export const lateOrders = [
   [
@@ -200,7 +229,7 @@ export const lateOrders = [
     route[0],
     "Dill pickle pie",
     32,
-    "The stack’s a baker’s dozen now. Somebody downstairs keeps sliding a box back up through the floor.",
+    "We ate the whole stack. Now I’ve got twelve pen pals and an empty living room.",
   ],
   [
     6,
@@ -214,7 +243,7 @@ export const lateOrders = [
     route[1],
     "Backstage triple cheese",
     35,
-    "I got the zombies a festival slot! They’re on after me. Technically they’ve been on since Thursday.",
+    "I got the dancers a festival slot! They’re on after me. Technically they’ve been on since Thursday.",
   ],
   [
     5,

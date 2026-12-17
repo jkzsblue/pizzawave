@@ -75,25 +75,25 @@ function schedule() {
       beat++;
       continue;
     }
-    let chord = [
-      [50, 57, 61, 64],
-      [49, 56, 59, 64],
-      [47, 54, 57, 61],
-      [45, 52, 56, 59],
+    // Sparse felt-piano chords, slowly drifting tape harmonics and rain.
+    const chord = [
+      [45, 52, 60, 64],
+      [41, 48, 57, 60],
+      [38, 45, 53, 64],
+      [40, 47, 55, 62],
     ][Math.floor(beat / 16) % 4];
-    let i = beat % 16;
-    if (!i) chord.forEach((n) => note(n, next, 7, 0.047, "triangle", cityBus));
-    if (i % 4 === 0) {
-      note(chord[0] - 12, next, 1.55, 0.105, "sine", cityBus);
-      note(35, next, 0.24, 0.08, "sine", cityBus);
+    const i = beat % 16;
+    if (!i)
+      chord.forEach((n, j) =>
+        note(n + j * 0.028, next + j * 0.075, 9, 0.048, "sine", cityBus),
+      );
+    if (i === 4 || i === 7 || i === 12) {
+      const n = chord[i === 4 ? 3 : i === 7 ? 2 : 1] + 12;
+      note(n, next, 3.5, 0.038, "triangle", cityBus);
+      note(n - 0.08, next + 0.64, 4, 0.017, "sine", cityBus);
     }
-    let n = chord[[2, 1, 3, 1, 2, 0, 1, 3][i % 8]] + 12;
-    if (i % 3 !== 2) {
-      note(n, next, 1.4, 0.042, "sine", cityBus);
-      note(n, next + 0.58, 1, 0.018, "sine", cityBus);
-    }
-    if (beat % 32 === 14) note(n + 12, next, 2, 0.025, "sine", cityBus);
-    next += 60 / 76 / 2;
+    if (beat % 64 === 56) note(35, next, 5, 0.05, "sine", cityBus);
+    next += 60 / 64 / 2;
     beat++;
   }
 }
@@ -117,4 +117,10 @@ export function mountainMusic(enabled) {
   next = ctx.currentTime + 0.03;
   cityBus.gain.setTargetAtTime(enabled ? 0 : 1, ctx.currentTime, 0.65);
   ridgeBus.gain.setTargetAtTime(enabled ? 1 : 0, ctx.currentTime, 0.65);
+}
+export function report(hit) {
+  if (!ctx) return;
+  note(48, ctx.currentTime, 0.14, 0.23, "triangle");
+  note(31, ctx.currentTime, 0.38, 0.31);
+  if (hit) note(82, ctx.currentTime + 0.06, 0.26, 0.05);
 }

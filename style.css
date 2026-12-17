@@ -16,9 +16,9 @@ body {
   font: 16px Mono;
   overflow: hidden;
   user-select: none;
-  --pink: #ff5195;
-  --blue: #65f8ff;
-  --night: #100d2b;
+  --pink: #ff9760;
+  --blue: #9dd8c8;
+  --night: #101919;
 }
 #cover,
 #world,
@@ -32,7 +32,7 @@ body {
 }
 #cover {
   background:
-    linear-gradient(90deg, #04042355, transparent 55%),
+    linear-gradient(90deg, #05171a33, transparent 55%),
     url(city.png) center/cover;
 }
 #rain {
@@ -62,8 +62,8 @@ nav button,
 .panel,
 .hud,
 .talk {
-  background: #0c0b26ef;
-  border: 2px solid #79719988;
+  background: #0c1719ef;
+  border: 2px solid #b5a48077;
   box-shadow: 0 4px #07061c;
 }
 nav button {
@@ -91,7 +91,7 @@ svg {
 .logo {
   width: 100%;
   display: block;
-  filter: drop-shadow(0 6px 0 #12071e) drop-shadow(0 0 16px #ff268044);
+  filter: drop-shadow(0 6px 0 #12071e) drop-shadow(0 0 16px #e4712744);
   margin: 0 0 9% 3%;
 }
 .action,
@@ -108,12 +108,12 @@ svg {
 .action {
   background: var(--pink);
   color: #180d28;
-  border: 3px solid #ff99b5;
+  border: 3px solid #ffcc89;
   padding: 0.46em 1.25em;
   box-shadow:
-    0 5px #a91c66,
+    0 5px #95391d,
     0 9px #100920,
-    0 0 28px #ff217842;
+    0 0 28px #ed6f3442;
   border-radius: 7px;
 }
 .action:hover,
@@ -158,7 +158,7 @@ svg {
   }
 }
 .shade {
-  background: #08051fb8;
+  background: #081010b8;
   display: grid;
   place-items: center;
   overflow: auto;
@@ -181,7 +181,7 @@ h2 {
 }
 .choice {
   flex: 1;
-  background: #1e193c;
+  background: #1b2929;
   border: 2px solid #584574;
   border-radius: 8px;
   padding: 12px;
@@ -248,7 +248,7 @@ kbd {
 }
 #hint {
   position: absolute;
-  background: #0e0925ed;
+  background: #101919ed;
   padding: 10px 16px;
   text-align: center;
   border-radius: 6px;
@@ -329,7 +329,7 @@ kbd {
 #tools button,
 .part {
   border: 1px solid #82759c;
-  background: #12112ded;
+  background: #101c1ded;
   border-radius: 6px;
   padding: 9px 14px;
   font-size: 14px;
@@ -497,7 +497,7 @@ kbd {
 .shifts button {
   flex: 1;
   border-radius: 6px;
-  background: #221a41;
+  background: #263331;
   font: clamp(14px, 2vw, 19px) Pixel;
   padding: 10px 6px;
   white-space: nowrap;
@@ -505,4 +505,39 @@ kbd {
 .shifts button[aria-pressed="true"] {
   background: var(--pink);
   color: #140d2a;
+}
+#foreground {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.aiming #screen {
+  cursor: none;
+}
+#tools[hidden] {
+  display: none;
+}
+#screen:has(.hud) #hint {
+  bottom: 14%;
+  font-size: 14px;
+}
+.aiming #hint {
+  bottom: 4% !important;
+}
+#world {
+  filter: saturate(0.76);
+}
+.shifts {
+  flex-wrap: wrap;
+}
+#screen .keys {
+  line-height: 1.85;
+}
+#screen .panel:has(.keys) {
+  padding: 20px 36px;
+}
+@media (max-width: 650px) {
+  .shifts button {
+    min-width: 38%;
+  }
 }

@@ -31,12 +31,6 @@ export function createHighway({
   scene.background = sky;
   scene.fog = new T.Fog("#643d85", 35, 215);
   const camera = new T.PerspectiveCamera(60, 1, 0.1, 245);
-  const cars = [vehicle(scene, 0), vehicle(scene, 1)];
-  const shadow = new T.Mesh(
-    new T.PlaneGeometry(2.45, 4.85),
-    new T.MeshBasicMaterial({ color: "#17122f" }),
-  );
-  scene.add(shadow);
   const sectors = [];
   let seed = 53;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -176,19 +170,11 @@ export function createHighway({
     const s = h.s,
       a = heading(s),
       b = grade(s);
-    const car = cars[id];
-    cars[1 - id].visible = false;
-    car.visible = true;
-    car.userData.mods.forEach((m, i) => (m.visible = parts.includes(i)));
-    shadow.position.set(x(s) + h.lane, y(s) + 0.022, -s);
-    shadow.rotation.set(b - Math.PI / 2, -a, 0, "YXZ");
-    car.position.set(x(s) + h.lane, y(s) + 0.04, -s);
-    car.rotation.set(b, -a, 0, "YXZ");
     for (const sector of sectors)
       sector.root.visible =
         sector.start < s + 248 && sector.start + 120 > s - 12;
-    camera.position.set(x(s - 8) + h.lane * 0.8, y(s - 8) + 4.6, 8 - s);
-    camera.rotation.set(-0.245 + b, -a, 0, "YXZ");
+    camera.position.set(x(s) + h.lane, y(s) + 1.78, -s);
+    camera.rotation.set(-0.055 + b, -a, 0, "YXZ");
     camera.aspect = renderer.domElement.width / renderer.domElement.height;
     camera.updateProjectionMatrix();
     const scale = Math.min(0.8, (camera.aspect / 2.33) * 0.84);
