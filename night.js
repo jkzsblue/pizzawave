@@ -192,3 +192,63 @@ export function script(id, d, late) {
     ],
   ][id];
 }
+
+// [recipient, delivery, order, tip, dialogue]
+export const lateOrders = [
+  [
+    3,
+    route[0],
+    "Dill pickle pie",
+    32,
+    "The stack’s a baker’s dozen now. Somebody downstairs keeps sliding a box back up through the floor.",
+  ],
+  [
+    6,
+    route[3],
+    "Fire-roasted peppers",
+    40,
+    "I’m recording the owls. Listen close. That one’s doing a very respectable impression of your turn signal.",
+  ],
+  [
+    4,
+    route[1],
+    "Backstage triple cheese",
+    35,
+    "I got the zombies a festival slot! They’re on after me. Technically they’ve been on since Thursday.",
+  ],
+  [
+    5,
+    route[2],
+    "Garlic knots for two",
+    30,
+    "Hast thou a second receipt? My reflection hath lately begun insisting upon separate checks.",
+  ],
+  [
+    3,
+    [-8.6, 24, "Tyler at MOI BOI"],
+    "Chicken & pickles",
+    38,
+    "The Pickle Queen dared me to order Pizza Wave to the chicken place. Haul ass, sea bass. They’ve seen us.",
+  ],
+  [
+    4,
+    [7.9, -72, "Mike · East gate"],
+    "Midnight margherita",
+    42,
+    "I told Tony I’d bring the bass. He thought I meant a fish. Anyway, we’re doing both.",
+  ],
+  [
+    5,
+    [39.4, 24, "Kelton · East Avenue"],
+    "Rosemary flatbread",
+    36,
+    "Behold, the enchanted carriage! Upon my oath, thy little roof lantern hath guided me home thrice.",
+  ],
+  [
+    6,
+    route[3],
+    "Campfire special",
+    40,
+    "A tip for the road. Take the north exit. Up there the only thing answering your radio is the valley.",
+  ],
+];

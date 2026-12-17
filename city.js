@@ -1,3 +1,4 @@
+import { createHighway, length } from "./highway.js";
 import { finds } from "./night.js";
 import * as T from "./three.module.min.js";
 const { sin, cos, abs, round, sign } = Math;
@@ -589,6 +590,10 @@ export function create(container) {
   camera.rotation.order = "YXZ";
   scene.background = new T.Color("#391955");
   scene.fog = new T.FogExp2("#412469", 0.012);
+  for (const side of [-1, 1])
+    block(scene, side * 5.6, 3, -99, 0.2, 6, 0.2, "#17152d");
+  signboard(scene, 0, 6, -99, 11.5, 2.2, "MOONRISE HWY  ↑", "#46ffe1");
+  let highwayView;
   const blocks = city(scene);
   let drawRoad = pavement(scene),
     cars = [0, 1, 2].map((i) => vehicle(scene, i)),
@@ -727,7 +732,13 @@ export function create(container) {
       } else if (d <= 1.2 && !state.driving) stun = 0.45;
     }
   }
+  function returnCity() {
+    state.highway = null;
+    Object.assign(state.car, { x: -3, z: -93, a: Math.PI });
+    speed = 0;
+  }
   function reset(i) {
+    state.highway = null;
     spawn();
     id = i;
     speed = 0;
@@ -786,6 +797,26 @@ export function create(container) {
       Number(!!(k.KeyW || k.ArrowUp)) - Number(!!(k.KeyS || k.ArrowDown));
     let turn =
       Number(!!(k.KeyD || k.ArrowRight)) - Number(!!(k.KeyA || k.ArrowLeft));
+    if (state.highway) {
+      const h = state.highway;
+      if (k.Space || gas < 0) h.cruise = false;
+      const target = k.Space
+        ? 0
+        : gas > 0
+          ? boost
+            ? 33
+            : 26
+          : gas < 0
+            ? -9
+            : h.cruise
+              ? 18
+              : 0;
+      speed += clamp(target - speed, -dt * (k.Space ? 34 : 13), dt * 8);
+      h.lane = clamp(h.lane + turn * dt * 5, -4.8, 4.8);
+      h.s += speed * dt;
+      if (h.s >= length || h.s < 0) returnCity();
+      return;
+    }
     speed = drive
       ? speed +
         clamp(
@@ -801,6 +832,10 @@ export function create(container) {
       z = p.z - v * cos(p.a);
     if (valid({ x, z: p.z }, r)) p.x = x;
     if (valid({ x: p.x, z }, r)) p.z = z;
+    if (drive && p.z < -100 && abs(p.x) < 5.5) {
+      state.highway = { s: 1, lane: p.x, cruise: true };
+      speed = Math.max(8, abs(speed));
+    }
     walk = gas ? walk + dt * 11 : 0;
   }
   function draw(t, wet, time) {
@@ -812,6 +847,18 @@ export function create(container) {
       renderer.setSize(innerWidth, innerHeight);
       camera.aspect = innerWidth / innerHeight;
       camera.updateProjectionMatrix();
+    }
+    if (state.highway) {
+      highwayView ??= createHighway({
+        block,
+        group,
+        glow,
+        signboard,
+        batch,
+        vehicle,
+      });
+      highwayView(renderer, state.highway, id, state.parts);
+      return;
     }
     let { car: c, player: p, driving, carry } = state;
     let car = cars[id],
@@ -894,6 +941,7 @@ export function create(container) {
       stun = 0;
     },
     fire,
+    returnCity,
     moving: () => speed !== 0 || pulse > 0 || shot > 0,
     reset,
     toggle,

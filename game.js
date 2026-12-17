@@ -1,5 +1,6 @@
-import { route, home, finds, mods, script, tune } from "./night.js";
-import { sound, weather, chime } from "./sound.js";
+import { exit, overlooks, length } from "./highway.js";
+import { lateOrders, route, home, finds, mods, script, tune } from "./night.js";
+import { mountainMusic, sound, weather, chime } from "./sound.js";
 const $ = (s) => document.querySelector(s),
   ui = $("#screen"),
   cover = $("#cover"),
@@ -141,10 +142,11 @@ function panel(title, body) {
 }
 function choose() {
   mode = "choose";
+  let choice = 0;
   sound(!muted);
   panel(
     "Choose your driver",
-    '<div class="row">' +
+    '<div class="shifts"><button aria-pressed="true">Story</button><button aria-pressed="false">Late orders</button><button aria-pressed="false">Highway</button></div><div class="row">' +
       [0, 1]
         .map(
           (i) =>
@@ -158,6 +160,14 @@ function choose() {
         )
         .join("") +
       '</div><button class="secondary">← Back</button>',
+  );
+  const buttons = document.querySelectorAll(".shifts button");
+  buttons.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        choice = i;
+        buttons.forEach((t, j) => t.setAttribute("aria-pressed", i === j));
+      }),
   );
   $(".secondary").onclick = menu;
   document.querySelectorAll(".choice").forEach(
@@ -173,7 +183,15 @@ function choose() {
           engine.reset(i);
           startNight();
           cover.hidden = true;
-          conversation(0);
+          if (!choice) conversation(0);
+          else {
+            step = 6;
+            if (choice === 2) {
+              engine.state.highway = { s: 1, lane: 2.8, cruise: true };
+              wet = 0;
+            } else flash("Park by Pizza Wave · F to exit · E to load");
+            run();
+          }
         } catch (e) {
           console.error(e);
           panel(
@@ -189,7 +207,7 @@ function help(play) {
   pause.hidden = true;
   panel(
     play ? "Shift paused" : "Controls",
-    '<div class="keys"><kbd>W S / ↑ ↓</kbd> Drive or walk<br><kbd>A D / ← →</kbd> Turn<br><kbd>Space</kbd> Brake<br><kbd>F</kbd> Exit / enter car<br><kbd>E</kbd> Take pizza / deliver<br><kbd>Enter</kbd> Next line<br><kbd>J / K</kbd> Launcher / cannon<br><kbd>G / H</kbd> Garage / home route<br><kbd>R</kbd> Reset to street<br><kbd>Esc</kbd> Pause / resume</div><button class="secondary">' +
+    '<div class="keys"><kbd>W S / ↑ ↓</kbd> Drive or walk<br><kbd>A D / ← →</kbd> Turn<br><kbd>Space</kbd> Brake<br><kbd>F</kbd> Exit / enter car<br><kbd>E</kbd> Take pizza / deliver<br><kbd>Enter</kbd> Next line<br><kbd>J / K</kbd> Launcher / cannon<br><kbd>G / H</kbd> Garage / home route<br><kbd>M</kbd> Highway route / return<br><kbd>C</kbd> Highway cruise<br><kbd>R</kbd> Reset to street<br><kbd>Esc</kbd> Pause / resume</div><button class="secondary">' +
       (play ? "Resume" : "← Back") +
       "</button>" +
       (play ? '<button class="secondary" id="quit">End shift</button>' : ""),
@@ -211,7 +229,74 @@ function save() {
     localStorage.setItem("wave.v2." + driver, JSON.stringify(wallet));
   } catch {}
 }
+let wayRidge = false,
+  loaded = false;
+function dispatch() {
+  const [who, place, pie, tip, line] =
+    lateOrders[(wallet.jobs || 0) % lateOrders.length];
+  const target = loaded
+    ? [place[0], place[1], place[2], pie + " · $" + tip]
+    : [8.6, 24, "Pizza Wave", "Pick up for " + names[who] + " · $" + tip];
+  return { who, pie, tip, line, target };
+}
+function loadOrder() {
+  const job = dispatch();
+  wayHome = wayRidge = false;
+  loaded = true;
+  talk(
+    [
+      [
+        2,
+        job.pie +
+          " for " +
+          names[job.who] +
+          ". I put it in the car. " +
+          [
+            "No rush. The road’s yours.",
+            "My frog says take the scenic route.",
+            "You didn’t see me give you extra ranch.",
+          ][wallet.jobs % 3 || 0],
+      ],
+    ],
+    run,
+  );
+}
+function finishOrder() {
+  const job = dispatch();
+  wallet.cash += job.tip;
+  wallet.jobs = (wallet.jobs || 0) + 1;
+  save();
+  wayHome = wayRidge = loaded = false;
+  talk([[job.who, job.line]], () => {
+    flash("+$" + job.tip + " · Next pickup at Pizza Wave");
+    run();
+  });
+}
+function roadHUD(h) {
+  $(".hud").innerHTML =
+    "<b>" +
+    overlooks[Math.floor(h.s / 900)] +
+    "</b>Moonrise Hwy · " +
+    ((length - h.s) / 1000).toFixed(1) +
+    ' km to city<div class="status">♫ Ridge FM · Slow Orbit</div>';
+  $("#map").hidden = true;
+  if (!$("#cruise"))
+    $("#tools").innerHTML =
+      '<button id="cruise">C · Cruise ' +
+      (h.cruise ? "on" : "off") +
+      '</button><button id="return">M · Return to city</button>';
+  $("#cruise").textContent = "C · Cruise " + (h.cruise ? "on" : "off");
+  $("#cruise").onclick = () => (h.cruise = !h.cruise);
+  $("#return").onclick = () => {
+    engine.returnCity();
+    run();
+  };
+  $("#toast").textContent = "";
+  $("#hint").innerHTML =
+    "<kbd>A D</kbd> Steer &nbsp; <kbd>W S</kbd> Speed &nbsp; <kbd>Space</kbd> Brake";
+}
 function startNight() {
+  wayRidge = loaded = false;
   wallet = { cash: 20, parts: [] };
   try {
     wallet = JSON.parse(localStorage.getItem("wave.v2." + driver)) || wallet;
@@ -278,6 +363,7 @@ function room() {
   pause.hidden = true;
   let end = step === 5;
   if (end) {
+    wayRidge = false;
     step++;
     wayHome = false;
   }
@@ -287,7 +373,7 @@ function room() {
     '<div class="room" style="background-position:center ' +
       (driver ? "bottom" : "top") +
       '"></div><p>' +
-      (end ? "Shift complete. The TV is dark. " : "") +
+      (end ? "Late orders unlocked! Pick up at Pizza Wave. " : "") +
       (driver
         ? "Clem has stolen a drumstick and is soundchecking the radiator."
         : "Winston has brought you both slippers. Neither one is yours.") +
@@ -407,9 +493,16 @@ function run() {
   view = "";
   keys = {};
   ui.innerHTML =
-    '<div class="hud"></div><canvas id="map" width="210" height="210"></canvas><div id="hint"></div><div id="tools"><button id="garage">G · Garage & gear</button><button id="home"></button></div><div id="toast"></div>';
+    '<div class="hud"></div><canvas id="map" width="210" height="210"></canvas><div id="hint"></div><div id="tools"><button id="garage">G · Garage & gear</button><button id="home"></button><button id="ridge"></button></div><div id="toast"></div>';
   $("#garage").onclick = garage;
+  $("#ridge").onclick = () => {
+    wayHome = false;
+    wayRidge = !wayRidge;
+    view = "";
+    updateHUD();
+  };
   $("#home").onclick = () => {
+    wayRidge = false;
     wayHome = !wayHome;
     view = "";
     updateHUD();
@@ -423,31 +516,38 @@ function nearby(p) {
 function objective() {
   let s = engine.state;
   if (wayHome) return home;
+  if (wayRidge) return exit;
   if (
     !s.driving &&
     !s.carry &&
-    step < 3 &&
+    (step < 3 || loaded) &&
     dist(s.player, [s.car.x, s.car.z]) >= 5
   )
     return [s.car.x, s.car.z, "Your car", "Collect your pizza"];
-  return route[step];
+  return step === 6 ? dispatch().target : route[step];
 }
 function action() {
   let { player: p, car, driving, carry } = engine.state,
-    t = route[step];
+    t = step === 6 ? dispatch().target : route[step];
   if (driving) return "";
   if (dist(p, home) < 3.6) return "Enter home";
-  if (t && dist(p, t) < 3.6 && (step >= 3 || carry))
+  if (step === 6 && !loaded && dist(p, t) < 3.6) return "Load order";
+  if (t && dist(p, t) < 3.6 && ((step >= 3 && !loaded) || carry))
     return step === 3
       ? "Meet Tony"
       : step === 4
         ? "Talk to Chase"
         : "Deliver pizza";
   if (nearby(p) >= 0) return "Inspect";
-  if (!carry && step < 3 && dist(p, [car.x, car.z]) < 5) return "Take pizza";
+  if (!carry && (step < 3 || loaded) && dist(p, [car.x, car.z]) < 5)
+    return "Take pizza";
   return "";
 }
 function updateHUD() {
+  if (engine.state.highway) return roadHUD(engine.state.highway);
+  $("#ridge").textContent = wayRidge
+    ? "M · Resume route"
+    : "M · Mountain route";
   let { player: p, car, driving } = engine.state,
     goal = objective(),
     act = action();
@@ -458,8 +558,10 @@ function updateHUD() {
     '<div class="status">$' +
     wallet.cash +
     " · " +
-    Math.min(step, 3) +
-    "/3 pies · " +
+    (step === 6
+      ? (wallet.jobs || 0) + " late orders"
+      : Math.min(step, 3) + "/3 pies") +
+    " · " +
     found.size +
     "/5 curios</div>";
   $("#home").textContent = wayHome ? "H · Resume route" : "H · Home";
@@ -496,6 +598,8 @@ function updateHUD() {
   g.fillStyle = "#ffc46a";
   g.font = "bold 14px monospace";
   g.fillText("H", 109, 182);
+  g.fillStyle = "#6bffdd";
+  g.fillText("M", 100, 14);
   finds.forEach(([x, z], i) => {
     if (!found.has(i) && (wallet.parts.includes(3) || dist(p, [x, z]) < 15))
       dot(x, z, "#fadc76", 3);
@@ -517,6 +621,9 @@ function updateHUD() {
 function interact() {
   const s = engine.state;
   switch (action()) {
+    case "Load order":
+      loadOrder();
+      break;
     case "Take pizza":
       s.carry = true;
       chime(2);
@@ -537,7 +644,8 @@ function interact() {
     case "Talk to Chase":
       s.carry = false;
       wayHome = false;
-      conversation(step + 1);
+      if (step === 6) finishOrder();
+      else conversation(step + 1);
       break;
   }
 }
@@ -576,6 +684,13 @@ window.onkeydown = (e) => {
     e.preventDefault();
     $(".talk").click();
   } else if (mode === "play") {
+    if (engine.state.highway) {
+      if (k === "KeyM") $("#return").click();
+      if (k === "KeyC") $("#cruise").click();
+      if (k === "Space") e.preventDefault();
+      return;
+    }
+    if (k === "KeyM") $("#ridge").click();
     if (k === "KeyL" && wallet.flute) {
       if (clock < fluteReady)
         flash("Flute ready in " + Math.ceil(fluteReady - clock) + "s");
@@ -625,7 +740,14 @@ function frame(now) {
   if (mode === "play") {
     clock += dt;
     wet = Math.max(0, Math.min(1, Math.cos(clock / 17) * 3));
+    let was = engine.state.highway;
     engine.move(dt, keys);
+    if (was && !engine.state.highway) run();
+    if (engine.state.highway) {
+      wayRidge = false;
+      wet = 0;
+    }
+
     updateHUD();
   }
   document.body.classList.toggle(
@@ -650,6 +772,7 @@ function frame(now) {
     rain.height = innerHeight;
   }
   g.clearRect(0, 0, innerWidth, innerHeight);
+  mountainMusic(cover.hidden && !!engine?.state.highway);
   weather(wet);
   g.strokeStyle = "rgba(178,204,255," + wet * 0.27 + ")";
   g.beginPath();
